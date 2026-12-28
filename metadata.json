@@ -1,0 +1,6 @@
+{
+  "name": "HireAI",
+  "description": "AI-powered job portal connecting thoughtful engineering, design, and product talent with modern teams through transparent matching and curated company pages.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

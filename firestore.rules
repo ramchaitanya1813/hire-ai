@@ -1,0 +1,296 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidSkillsList(skills) {
+      return skills is list
+        && skills.size() <= 15
+        && (skills.size() == 0 || (skills[0] is string && skills[0].size() <= 40));
+    }
+
+    function isEmployerUser(uid) {
+      return exists(/databases/$(database)/documents/users/$(uid))
+        && get(/databases/$(database)/documents/users/$(uid)).data.role == 'employer';
+    }
+
+    function isSeekerUser(uid) {
+      return !exists(/databases/$(database)/documents/users/$(uid))
+        || get(/databases/$(database)/documents/users/$(uid)).data.role == 'seeker';
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'email', 'fullName', 'role', 'organization', 'headline', 'location', 'portfolioUrl', 'bio', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'fullName', 'role', 'organization', 'headline', 'location', 'portfolioUrl', 'bio', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && isValidString(data.email, 3, 160)
+        && isValidString(data.fullName, 2, 100)
+        && data.role in ['seeker', 'employer']
+        && isValidString(data.organization, 0, 100)
+        && isValidString(data.headline, 0, 140)
+        && isValidString(data.location, 0, 100)
+        && isValidString(data.portfolioUrl, 0, 240)
+        && isValidString(data.bio, 0, 600)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidJob(data) {
+      return data.keys().hasAll(['employerId', 'companyName', 'title', 'department', 'location', 'workMode', 'seniority', 'salaryMin', 'salaryMax', 'equity', 'summary', 'skills', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['employerId', 'companyName', 'title', 'department', 'location', 'workMode', 'seniority', 'salaryMin', 'salaryMax', 'currency', 'equity', 'summary', 'skills', 'preferredSkills', 'minExperience', 'status', 'createdAt', 'updatedAt'])
+        && isValidId(data.employerId)
+        && isValidString(data.companyName, 2, 100)
+        && isValidString(data.title, 2, 120)
+        && data.department in ['Engineering', 'Design', 'AI & Data', 'Product', 'Operations']
+        && isValidString(data.location, 2, 100)
+        && data.workMode in ['Remote', 'Hybrid', 'On-site']
+        && data.seniority in ['Mid-level', 'Senior', 'Staff', 'Lead']
+        && (data.salaryMin is int || data.salaryMin is float)
+        && (data.salaryMax is int || data.salaryMax is float)
+        && data.salaryMin >= 0
+        && data.salaryMax >= data.salaryMin
+        && data.salaryMax <= 100000000
+        && (!('currency' in data) || data.currency in ['INR', 'USD', 'EUR', 'GBP', 'CAD'])
+        && isValidString(data.equity, 0, 60)
+        && isValidString(data.summary, 10, 1200)
+        && isValidSkillsList(data.skills)
+        && (!('preferredSkills' in data) || isValidSkillsList(data.preferredSkills))
+        && (!('minExperience' in data) || ((data.minExperience is int || data.minExperience is float) && data.minExperience >= 0 && data.minExperience <= 40))
+        && data.status in ['open', 'closed']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidApplication(data) {
+      return data.keys().hasAll(['applicantId', 'employerId', 'jobId', 'jobSource', 'jobTitle', 'companyName', 'fullName', 'email', 'portfolioUrl', 'note', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['applicantId', 'employerId', 'jobId', 'jobSource', 'jobTitle', 'companyName', 'fullName', 'email', 'portfolioUrl', 'note', 'status', 'skills', 'yearsExperience', 'expectedSalary', 'expectedCurrency', 'resumeSummary', 'createdAt', 'updatedAt'])
+        && isValidId(data.applicantId)
+        && isValidId(data.employerId)
+        && isValidId(data.jobId)
+        && data.jobSource in ['firestore', 'catalog']
+        && isValidString(data.jobTitle, 1, 120)
+        && isValidString(data.companyName, 1, 100)
+        && isValidString(data.fullName, 2, 100)
+        && isValidString(data.email, 3, 160)
+        && isValidString(data.portfolioUrl, 0, 240)
+        && isValidString(data.note, 20, 1500)
+        && (!('skills' in data) || isValidSkillsList(data.skills))
+        && (!('yearsExperience' in data) || ((data.yearsExperience is int || data.yearsExperience is float) && data.yearsExperience >= 0 && data.yearsExperience <= 60))
+        && (!('expectedSalary' in data) || ((data.expectedSalary is int || data.expectedSalary is float) && data.expectedSalary >= 0 && data.expectedSalary <= 100000000))
+        && (!('expectedCurrency' in data) || data.expectedCurrency in ['INR', 'USD', 'EUR', 'GBP', 'CAD'])
+        && (!('resumeSummary' in data) || isValidString(data.resumeSummary, 0, 2000))
+        && data.status in ['Submitted', 'In review', 'Shortlisted', 'Declined']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidResume(data) {
+      return data.keys().hasAll(['ownerId', 'fullName', 'email', 'portfolioUrl', 'headline', 'skills', 'summary', 'fileName', 'fileSizeLabel', 'visibility', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'fullName', 'email', 'portfolioUrl', 'headline', 'yearsExperience', 'skills', 'summary', 'fileName', 'fileSizeLabel', 'visibility', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && isValidString(data.fullName, 1, 100)
+        && isValidString(data.email, 0, 160)
+        && isValidString(data.portfolioUrl, 0, 240)
+        && isValidString(data.headline, 0, 140)
+        && (!('yearsExperience' in data) || ((data.yearsExperience is int || data.yearsExperience is float) && data.yearsExperience >= 0 && data.yearsExperience <= 60))
+        && isValidSkillsList(data.skills)
+        && isValidString(data.summary, 0, 2000)
+        && isValidString(data.fileName, 0, 160)
+        && isValidString(data.fileSizeLabel, 0, 32)
+        && data.visibility in ['employers', 'private']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidApplicationTarget(data) {
+      return (data.jobSource == 'catalog' && data.employerId == 'catalog')
+        || (
+          data.jobSource == 'firestore'
+          && exists(/databases/$(database)/documents/jobs/$(data.jobId))
+          && get(/databases/$(database)/documents/jobs/$(data.jobId)).data.employerId == data.employerId
+          && get(/databases/$(database)/documents/jobs/$(data.jobId)).data.status == 'open'
+        );
+    }
+
+    // 1. User Profiles — strictly private to owner (no listing allowed)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().role == existing().role
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'fullName', 'organization', 'headline', 'location', 'portfolioUrl', 'bio', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // 2. Employer Job Posts — public read for open listings; employers manage only their own
+    match /jobs/{jobId} {
+      allow get: if isValidId(jobId)
+        && (existing().status == 'open' || (isSignedIn() && existing().employerId == request.auth.uid));
+      allow list: if existing().status == 'open'
+        || (isSignedIn() && existing().employerId == request.auth.uid);
+      allow create: if isSignedIn()
+        && isValidId(jobId)
+        && isValidJob(incoming())
+        && incoming().employerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isEmployerUser(request.auth.uid);
+      allow update: if isSignedIn()
+        && isValidId(jobId)
+        && isValidJob(incoming())
+        && existing().employerId == request.auth.uid
+        && incoming().employerId == existing().employerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'companyName', 'title', 'department', 'location', 'workMode',
+          'seniority', 'salaryMin', 'salaryMax', 'currency', 'equity', 'summary',
+          'skills', 'preferredSkills', 'minExperience', 'status', 'updatedAt'
+        ]);
+      allow delete: if isSignedIn()
+        && isValidId(jobId)
+        && existing().employerId == request.auth.uid;
+    }
+
+    // 3. Job Applications — seekers view/edit/withdraw only their own; employers view/review only their job's applications
+    match /applications/{applicationId} {
+      allow get: if isSignedIn()
+        && isValidId(applicationId)
+        && (
+          resource.data.applicantId == request.auth.uid
+          || (resource.data.jobSource == 'firestore' && resource.data.employerId == request.auth.uid)
+        );
+      allow list: if isSignedIn()
+        && (
+          resource.data.applicantId == request.auth.uid
+          || resource.data.employerId == request.auth.uid
+        );
+      allow create: if isSignedIn()
+        && isValidId(applicationId)
+        && isValidApplication(incoming())
+        && applicationId == (request.auth.uid + '_' + incoming().jobId)
+        && incoming().applicantId == request.auth.uid
+        && incoming().status == 'Submitted'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isSeekerUser(request.auth.uid)
+        && isValidApplicationTarget(incoming());
+      allow update: if isSignedIn()
+        && isValidId(applicationId)
+        && isValidApplication(incoming())
+        && (
+          // Tier 1: Applicant updates their own submission details
+          (
+            existing().applicantId == request.auth.uid
+            && incoming().applicantId == existing().applicantId
+            && incoming().employerId == existing().employerId
+            && incoming().jobId == existing().jobId
+            && incoming().jobSource == existing().jobSource
+            && incoming().jobTitle == existing().jobTitle
+            && incoming().companyName == existing().companyName
+            && incoming().status == existing().status
+            && incoming().createdAt == existing().createdAt
+            && incoming().updatedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'fullName', 'email', 'portfolioUrl', 'note',
+              'skills', 'yearsExperience', 'expectedSalary', 'expectedCurrency', 'resumeSummary',
+              'updatedAt'
+            ])
+          )
+          ||
+          // Tier 2: Owning Employer updates review status for their own job posting
+          (
+            existing().jobSource == 'firestore'
+            && existing().employerId == request.auth.uid
+            && incoming().updatedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
+      allow delete: if isSignedIn()
+        && isValidId(applicationId)
+        && existing().applicantId == request.auth.uid;
+    }
+
+    // 4. Candidate Resumes (iSeek) — readable only by the owning seeker or verified iHire employers when shared
+    match /resumes/{userId} {
+      allow get: if isEmailVerified()
+        && isValidId(userId)
+        && (
+          request.auth.uid == userId
+          || (isEmployerUser(request.auth.uid) && resource.data.visibility == 'employers')
+        );
+      allow list: if isEmailVerified()
+        && (
+          resource.data.ownerId == request.auth.uid
+          || (isEmployerUser(request.auth.uid) && resource.data.visibility == 'employers')
+        );
+      allow create: if isEmailVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isSeekerUser(request.auth.uid)
+        && isValidResume(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isEmailVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isSeekerUser(request.auth.uid)
+        && isValidResume(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'fullName', 'email', 'portfolioUrl', 'headline',
+          'yearsExperience', 'skills', 'summary', 'fileName',
+          'fileSizeLabel', 'visibility', 'updatedAt'
+        ]);
+      allow delete: if isEmailVerified()
+        && isValidId(userId)
+        && isOwner(userId);
+    }
+  }
+}

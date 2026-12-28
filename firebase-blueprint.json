@@ -1,0 +1,162 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile stored privately per user ID.",
+      "type": "object",
+      "properties": {
+        "uid": {"type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$"},
+        "email": {"type": "string", "maxLength": 160},
+        "fullName": {"type": "string", "maxLength": 100},
+        "role": {"type": "string", "enum": ["seeker", "employer"]},
+        "organization": {"type": "string", "maxLength": 100},
+        "headline": {"type": "string", "maxLength": 140},
+        "location": {"type": "string", "maxLength": 100},
+        "portfolioUrl": {"type": "string", "maxLength": 240},
+        "bio": {"type": "string", "maxLength": 600},
+        "createdAt": {"type": "string", "format": "date-time"},
+        "updatedAt": {"type": "string", "format": "date-time"}
+      },
+      "required": ["uid", "email", "fullName", "role", "createdAt", "updatedAt"]
+    },
+    "JobPost": {
+      "title": "JobPost",
+      "description": "Employer-created job posting linked to employerId.",
+      "type": "object",
+      "properties": {
+        "employerId": {"type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$"},
+        "companyName": {"type": "string", "minLength": 2, "maxLength": 100},
+        "title": {"type": "string", "minLength": 2, "maxLength": 120},
+        "department": {
+          "type": "string",
+          "enum": ["Engineering", "Design", "AI & Data", "Product", "Operations"]
+        },
+        "location": {"type": "string", "minLength": 2, "maxLength": 100},
+        "workMode": {"type": "string", "enum": ["Remote", "Hybrid", "On-site"]},
+        "seniority": {"type": "string", "enum": ["Mid-level", "Senior", "Staff", "Lead"]},
+        "salaryMin": {"type": "number"},
+        "salaryMax": {"type": "number"},
+        "currency": {"type": "string", "enum": ["INR", "USD", "EUR", "GBP", "CAD"]},
+        "equity": {"type": "string", "maxLength": 60},
+        "summary": {"type": "string", "minLength": 10, "maxLength": 1200},
+        "skills": {"type": "array"},
+        "preferredSkills": {"type": "array"},
+        "minExperience": {"type": "number"},
+        "status": {"type": "string", "enum": ["open", "closed"]},
+        "createdAt": {"type": "string", "format": "date-time"},
+        "updatedAt": {"type": "string", "format": "date-time"}
+      },
+      "required": [
+        "employerId",
+        "companyName",
+        "title",
+        "department",
+        "location",
+        "workMode",
+        "seniority",
+        "salaryMin",
+        "salaryMax",
+        "summary",
+        "skills",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "JobApplication": {
+      "title": "JobApplication",
+      "description": "Job application owned by applicantId and readable by the owning employerId.",
+      "type": "object",
+      "properties": {
+        "applicantId": {"type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$"},
+        "employerId": {"type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$"},
+        "jobId": {"type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$"},
+        "jobSource": {"type": "string", "enum": ["firestore", "catalog"]},
+        "jobTitle": {"type": "string", "minLength": 1, "maxLength": 120},
+        "companyName": {"type": "string", "minLength": 1, "maxLength": 100},
+        "fullName": {"type": "string", "minLength": 2, "maxLength": 100},
+        "email": {"type": "string", "minLength": 3, "maxLength": 160},
+        "portfolioUrl": {"type": "string", "maxLength": 240},
+        "note": {"type": "string", "minLength": 20, "maxLength": 1500},
+        "skills": {"type": "array"},
+        "yearsExperience": {"type": "number"},
+        "expectedSalary": {"type": "number"},
+        "expectedCurrency": {"type": "string", "enum": ["INR", "USD", "EUR", "GBP", "CAD"]},
+        "resumeSummary": {"type": "string", "maxLength": 2000},
+        "status": {
+          "type": "string",
+          "enum": ["Submitted", "In review", "Shortlisted", "Declined"]
+        },
+        "createdAt": {"type": "string", "format": "date-time"},
+        "updatedAt": {"type": "string", "format": "date-time"}
+      },
+      "required": [
+        "applicantId",
+        "employerId",
+        "jobId",
+        "jobSource",
+        "jobTitle",
+        "companyName",
+        "fullName",
+        "email",
+        "portfolioUrl",
+        "note",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CandidateResume": {
+      "title": "CandidateResume",
+      "description": "Structured resume details owned by an iSeek seeker and readable by the owner or verified iHire employers when visibility is set to employers.",
+      "type": "object",
+      "properties": {
+        "ownerId": {"type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$"},
+        "fullName": {"type": "string", "minLength": 1, "maxLength": 100},
+        "email": {"type": "string", "maxLength": 160},
+        "portfolioUrl": {"type": "string", "maxLength": 240},
+        "headline": {"type": "string", "maxLength": 140},
+        "yearsExperience": {"type": "number"},
+        "skills": {"type": "array"},
+        "summary": {"type": "string", "maxLength": 2000},
+        "fileName": {"type": "string", "maxLength": 160},
+        "fileSizeLabel": {"type": "string", "maxLength": 32},
+        "visibility": {"type": "string", "enum": ["employers", "private"]},
+        "createdAt": {"type": "string", "format": "date-time"},
+        "updatedAt": {"type": "string", "format": "date-time"}
+      },
+      "required": [
+        "ownerId",
+        "fullName",
+        "email",
+        "portfolioUrl",
+        "headline",
+        "skills",
+        "summary",
+        "fileName",
+        "fileSizeLabel",
+        "visibility",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {"$ref": "#/entities/UserProfile"},
+      "description": "Private authenticated user profiles (iSeek seeker or iHire employer role)."
+    },
+    "/resumes/{userId}": {
+      "schema": {"$ref": "#/entities/CandidateResume"},
+      "description": "Candidate resumes managed by the owning iSeek seeker and viewable by verified iHire employers when shared."
+    },
+    "/jobs/{jobId}": {
+      "schema": {"$ref": "#/entities/JobPost"},
+      "description": "iHire employer-posted job listings managed strictly by their employerId."
+    },
+    "/applications/{applicationId}": {
+      "schema": {"$ref": "#/entities/JobApplication"},
+      "description": "Job applications submitted by iSeek seekers, keyed as {applicantId}_{jobId}."
+    }
+  }
+}
